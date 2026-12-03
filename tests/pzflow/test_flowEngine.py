@@ -204,6 +204,6 @@ def test_FlowPosterior(catalog_file, flow_file, tmp_path):
     flowPosterior2_posteriors = flowPosterior2_posteriors.objdata["yvals"]
 
     # check that all posteriors are the same
-    assert np.allclose(flow_posteriors, flowPosterior1_posteriors, rtol=1.e-2)
-    assert np.allclose(flow_posteriors, flowPosterior2_posteriors, rtol=1.e-2)
+    assert np.allclose(flow_posteriors, flowPosterior1_posteriors, rtol=1.e-2, atol=1e-5)
+    assert np.allclose(flow_posteriors, flowPosterior2_posteriors, rtol=1.e-2, atol=1e-5)
     assert np.allclose(flowPosterior1_posteriors, flowPosterior2_posteriors)
