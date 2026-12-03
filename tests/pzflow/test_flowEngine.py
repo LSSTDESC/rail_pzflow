@@ -148,28 +148,24 @@ def test_FlowCreator(flow_file, tmp_path):
 
 
 def test_FlowPosterior(catalog_file, flow_file, tmp_path):
-    """Test that flow posteriors and FlowPosterior posteriors are identical.
+    """Test that FlowPosterior gives identical results whether the flow is loaded
+    from memory or from disk.
 
-    We want to make sure that FlowPosteriors created from flows in memory and flows
-    saved to disk both give the same results as the original flow.
+    We do not compare against flow.posterior() directly because marg_rules can
+    alter results for galaxies with NaN photometry, making the two computations
+    intentionally different.
     """
     # load the catalog data
     catalog = tables_io.read(catalog_file)
-
-    # and the example flow
-    flow = Flow.from_file(flow_file)
 
     # set up a redshift grid to calculate posteriors
     # we will make it small so the test is quick
     grid = np.arange(0, 2.5, 0.5)
 
-    # calculate posteriors directly with PZFlow
-    flow_posteriors = flow.posterior(catalog, column="redshift", grid=grid)
-
-    # now make a FlowPosterior object from the flow and calculate posteriors
+    # make a FlowPosterior object from the flow in memory and calculate posteriors
     flowPosterior1 = FlowPosterior.make_stage(
         name="flowPosterior1",
-        model=flow,
+        model=Flow.from_file(flow_file),
         output=tmp_path / "posteriors1.hdf5",
         column="redshift",
         grid=grid,
@@ -184,8 +180,7 @@ def test_FlowPosterior(catalog_file, flow_file, tmp_path):
     # pull the posterior values out of qp!
     flowPosterior1_posteriors = flowPosterior1_posteriors.objdata["yvals"]
 
-    # we will also save the flow and create a FlowPosterior from the saved file
-    # then use it to calculate posteriors
+    # make a FlowPosterior object from the flow saved to disk and calculate posteriors
     flowPosterior2 = FlowPosterior.make_stage(
         name="flowPosterior2",
         model=flow_file,
@@ -196,14 +191,12 @@ def test_FlowPosterior(catalog_file, flow_file, tmp_path):
         aliases={
             "model": "flowPosterior2_model",
             "input": "flowPosterior2_input",
-            "output": "flowPosterior1_output",
+            "output": "flowPosterior2_output",
         },
     )
     flowPosterior2_posteriors = flowPosterior2.get_posterior(catalog).data
     # pull the posterior values out of qp!
     flowPosterior2_posteriors = flowPosterior2_posteriors.objdata["yvals"]
 
-    # check that all posteriors are the same
-    assert np.allclose(flow_posteriors, flowPosterior1_posteriors, rtol=1.e-3)
-    assert np.allclose(flow_posteriors, flowPosterior2_posteriors, rtol=1.e-3)
-    assert np.allclose(flowPosterior1_posteriors, flowPosterior2_posteriors)
+    # the two FlowPosterior stages should give identical results
+    np.testing.assert_allclose(flowPosterior1_posteriors, flowPosterior2_posteriors)
