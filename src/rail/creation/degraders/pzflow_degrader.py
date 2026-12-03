@@ -31,7 +31,7 @@ class PZFlowNoisifier(Noisifier):
     config_options = Noisifier.config_options.copy()
     config_options.update(
         mag_col_template=Param(
-            OrderedDict,
+            dict,
             _def_mag_col_template,
             msg=(
                 "Mapping from magnitude-specific columns to data magnitude column name. "
@@ -47,7 +47,7 @@ class PZFlowNoisifier(Noisifier):
             ),
         ),
         error_col_map=Param(
-            OrderedDict,
+            dict,
             _def_error_col_map,
             msg=(
                 "Mapping from band to output error column name. "
